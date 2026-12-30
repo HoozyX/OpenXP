@@ -588,10 +588,10 @@ local pending = false
 -- also puts a marker on who it targets, so the NPC is easy to spot. The
 -- game won't let an addon mark by itself, so the row's macro does it with
 -- /tm, like 1.x: people get star, circle, diamond, triangle; mobs skull,
--- cross, square. A mob's mark stays put ("!" on Forever); a person's can be
+-- cross, square, moon. A mob's mark stays put ("!" on Forever); a person's can be
 -- clicked off again. Not in a raid unless you lead or assist. Settings >
 -- Buttons and timers > Raid markers.
-local FRIEND_MARKS, ENEMY_MARKS = { 1, 2, 3, 4 }, { 8, 7, 6 }
+local FRIEND_MARKS, ENEMY_MARKS = { 1, 2, 3, 4 }, { 8, 7, 6, 5 }
 
 function Buttons.CanMark()
     if OXP.settings.raidMarkers == false then return false end
