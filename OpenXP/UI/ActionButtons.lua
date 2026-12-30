@@ -620,22 +620,26 @@ end
 
 -- The first row's macro (the key's) looks for the first four names, marks each
 -- one it finds and ends on the most wanted: it goes last, the last /targetexact
--- that finds someone wins. A macro holds 255 characters: names go in before marks.
+-- that finds someone wins. If that one is a corpse, "[dead]" lines try the next
+-- names. A macro holds 255 characters, so lines are added in order of worth:
+-- names, the first way out of a corpse, marks, then the rest.
 local MACRO_MAX, KEY_NAMES = 255, 4
 local function AllMacro(list, mark)
     local used = #"/cleartarget"
-    local find, tag = {}, {}
+    local find, tag, live = {}, {}, {}
     local function Fit(line)
         if used + 1 + #line > MACRO_MAX then return nil end
         used = used + 1 + #line
         return line
     end
     local function Find(i) if list[i] then find[i] = Fit("/targetexact " .. list[i].name) end end
+    local function Live(i) if find[i] then live[i] = Fit("/targetexact [dead]" .. list[i].name) end end
     local mixed = false -- people and mobs: a mark only goes on its own kind
     for i = 2, #list do
         if (not list[i].enemy) ~= (not list[1].enemy) then mixed = true end
     end
     for i = 1, KEY_NAMES do Find(i) end
+    Live(2)
     if mark then
         local nth = { [true] = 0, [false] = 0 }
         for i = 1, KEY_NAMES do
@@ -649,12 +653,16 @@ local function AllMacro(list, mark)
             end
         end
     end
+    for i = 3, KEY_NAMES do Live(i) end
     for i = KEY_NAMES + 1, #list do Find(i) end
+    local last = Fit("/cleartarget [dead]")
     local lines = { "/cleartarget" }
     for i = #list, 1, -1 do
         lines[#lines + 1] = find[i]
         lines[#lines + 1] = tag[i]
     end
+    for i = 2, #list do lines[#lines + 1] = live[i] end
+    lines[#lines + 1] = last
     return table.concat(lines, "\n")
 end
 

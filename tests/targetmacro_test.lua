@@ -1,5 +1,5 @@
 -- The target key's macro: marks each of the step's mobs it finds, ends on the
--- most wanted one, and stays within a macro's 255 characters.
+-- most wanted one that's alive, and stays within a macro's 255 characters.
 local ROOT = ...
 local FakeWoW = dofile(ROOT .. "/tests/lib/fakewow.lua")
 local t = FakeWoW.Checker("targetmacro")
@@ -55,16 +55,16 @@ local function Mobs(...)
     return goals
 end
 
-print("-- three mobs, each around or not")
+print("-- three mobs, each alive, dead or not around")
 do
     local names = { "Defias Trapper", "Riverpaw Gnoll", "Harvest Watcher" }
     local macro = KeyMacro(Mobs(unpack(names)), true)
     local bad
-    for s = 0, 7 do
+    for s = 0, 26 do
         local world, first, n = {}, nil, s
         for _, name in ipairs(names) do
-            local state = n % 2
-            n = math.floor(n / 2)
+            local state = n % 3
+            n = math.floor(n / 3)
             if state > 0 then world[name] = { alive = state == 1, enemy = true } end
             if state == 1 then first = first or name end
         end
@@ -75,7 +75,7 @@ do
             if (marks[name] ~= nil) ~= alive then bad = "state " .. s .. ": mark on " .. name end
         end
     end
-    t.ok(not bad, "ends on the most wanted one, marks every one: " .. tostring(bad))
+    t.ok(not bad, "ends on the most wanted living one, marks every living one, no corpse: " .. tostring(bad))
     local _, marks = Play(macro, {
         [names[1]] = { alive = true, enemy = true }, [names[2]] = { alive = true, enemy = true }, [names[3]] = { alive = true, enemy = true },
     })
@@ -100,6 +100,7 @@ do
         "Bloodfeather Harpy", "Bloodfeather Rogue", "Bloodfeather Fury"), true)
     t.ok(#macro <= 255, "255 characters at most: " .. #macro)
     t.ok(macro:find("/targetexact Bloodfeather Sorceress\n/tm [nodead]!8", 1, true), "the first is looked for and marked")
+    t.ok(macro:find("/targetexact [dead]Bloodfeather Wind Witch", 1, true), "and has a way out of a corpse")
 end
 
 return t.fails
