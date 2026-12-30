@@ -618,15 +618,42 @@ local function MarkLine(enemy, n)
     return "/tm [nodead] " .. (enemy and "!" or "") .. m
 end
 
--- the first row's macro tries every name, the most wanted last (the last
--- /targetexact that finds someone wins)
+-- The first row's macro (the key's) looks for the first four names, marks each
+-- one it finds and ends on the most wanted: it goes last, the last /targetexact
+-- that finds someone wins. A macro holds 255 characters: names go in before marks.
+local MACRO_MAX, KEY_NAMES = 255, 4
 local function AllMacro(list, mark)
-    local lines = { "/cleartarget" }
-    for i = #list, 1, -1 do lines[#lines + 1] = "/targetexact " .. list[i].name end
+    local used = #"/cleartarget"
+    local find, tag = {}, {}
+    local function Fit(line)
+        if used + 1 + #line > MACRO_MAX then return nil end
+        used = used + 1 + #line
+        return line
+    end
+    local function Find(i) if list[i] then find[i] = Fit("/targetexact " .. list[i].name) end end
+    local mixed = false -- people and mobs: a mark only goes on its own kind
+    for i = 2, #list do
+        if (not list[i].enemy) ~= (not list[1].enemy) then mixed = true end
+    end
+    for i = 1, KEY_NAMES do Find(i) end
     if mark then
-        -- whoever it found: a mob's mark or a person's
-        local e, f = Buttons.MarkerFor(true, 1), Buttons.MarkerFor(false, 1)
-        lines[#lines + 1] = "/tm [harm,nodead] !" .. e .. (MarkPeople() and ("; [help,nodead] " .. f) or "")
+        local nth = { [true] = 0, [false] = 0 }
+        for i = 1, KEY_NAMES do
+            if find[i] then
+                local enemy = list[i].enemy and true or false
+                nth[enemy] = nth[enemy] + 1
+                if enemy or MarkPeople() then
+                    local cond = mixed and (enemy and "[harm,nodead]" or "[help,nodead]") or "[nodead]"
+                    tag[i] = Fit("/tm " .. cond .. (enemy and "!" or "") .. Buttons.MarkerFor(enemy, nth[enemy]))
+                end
+            end
+        end
+    end
+    for i = KEY_NAMES + 1, #list do Find(i) end
+    local lines = { "/cleartarget" }
+    for i = #list, 1, -1 do
+        lines[#lines + 1] = find[i]
+        lines[#lines + 1] = tag[i]
     end
     return table.concat(lines, "\n")
 end
